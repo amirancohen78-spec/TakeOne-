@@ -15,6 +15,7 @@ import type { User as SupabaseUser } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 import { useLanguage } from "@/components/LanguageProvider";
 import { NotificationsBell } from "@/components/NotificationsBell";
+import { GlobalSearchBar } from "@/components/GlobalSearchBar";
 
 const OWNER_EMAIL = "amirancohen78@gmail.com";
 
@@ -103,7 +104,7 @@ export function Navbar() {
           </span>
         </Link>
 
-        <nav className="hidden md:flex items-center gap-6 text-sm font-semibold text-zinc-300">
+        <nav className="hidden md:flex items-center gap-4 text-xs font-semibold text-zinc-300">
           <Link href="/" className="hover:text-white transition">
             {t.nav.explore}
           </Link>
@@ -156,6 +157,7 @@ export function Navbar() {
             <span>{lang === "he" ? "EN" : "עברית"}</span>
           </button>
 
+          <GlobalSearchBar />
           {user ? (
             <div className="flex items-center gap-2">
               <NotificationsBell userId={user.id} />
