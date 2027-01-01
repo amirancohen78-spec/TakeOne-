@@ -205,6 +205,14 @@ export default function CreatorPortfolioPage() {
                   : "bg-amber-500 hover:bg-amber-400 text-zinc-950 shadow-lg"
               }`}
             >
+              <Link
+                href={`/messages?to=${creator.id}`}
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 hover:bg-white/10 px-4 py-2.5 text-xs font-bold text-white transition"
+              >
+                <Mail className="h-4 w-4 text-amber-400" />
+                <span>{lang === "he" ? "שלח הודעה" : "Message"}</span>
+              </Link>
+
               {following ? (
                 <>
                   <Check className="h-4 w-4" />

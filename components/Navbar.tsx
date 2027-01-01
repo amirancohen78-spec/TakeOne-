@@ -10,6 +10,7 @@ import {
   Film,
   Globe,
   LogOut,
+  Mail,
   PlusCircle,
   Shield,
   User,
@@ -197,6 +198,14 @@ export function Navbar() {
                     >
                       <Film className="h-4 w-4 text-amber-400" />
                       <span>{t.nav.dashboard}</span>
+                    </Link>
+                    <Link
+                      href="/messages"
+                      onClick={() => setMenuOpen(false)}
+                      className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-zinc-200 hover:bg-white/10 hover:text-white transition"
+                    >
+                      <Mail className="h-4 w-4 text-amber-400" />
+                      <span>{lang === "he" ? "תיבת דואר" : "Inbox"}</span>
                     </Link>
 
                     <Link
