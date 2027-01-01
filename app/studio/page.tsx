@@ -17,7 +17,7 @@ import {
 import { supabase } from "@/lib/supabase";
 import { CinemaProject } from "@/lib/types";
 import { useLanguage } from "@/components/LanguageProvider";
-
+import { CreatorAnalyticsCard } from "@/components/CreatorAnalyticsCard";
 interface ProfileData {
   id: string;
   full_name: string;
@@ -241,6 +241,7 @@ export default function StudioPage() {
               : "Manage your industry profile, approve living credits, and publish releases"}
           </p>
         </div>
+        <CreatorAnalyticsCard projectIds={myProjects.map((p) => p.id)} />
 
         <div className="flex flex-wrap items-center gap-3">
           {profile && (
