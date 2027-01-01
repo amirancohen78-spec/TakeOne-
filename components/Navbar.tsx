@@ -110,6 +110,13 @@ export function Navbar() {
           <Link href="/creators" className="hover:text-white transition">
             {t.nav.creators}
           </Link>
+          <Link
+            href="/for-creators"
+            className="hover:text-amber-400 transition"
+          >
+            {lang === "he" ? "ליוצרים ובתי ספר" : "For Creators"}
+          </Link>
+
           {user && (
             <>
               <Link
