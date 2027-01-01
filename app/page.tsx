@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabase";
 import { CinemaProject } from "@/lib/types";
 import { ProjectCarousel } from "@/components/ProjectCarousel";
 import { useLanguage } from "@/components/LanguageProvider";
+import { AdBannerSlot } from "@/components/AdBannerSlot";
 
 const GENRE_OPTIONS = [
   { key: "drama", he: "דרמה", en: "Drama" },
@@ -277,6 +278,7 @@ export default function HomePage() {
               projects={newest}
               emptyText={t.carousels.empty}
             />
+            <AdBannerSlot placement="home_banner" />
 
             <ProjectCarousel
               title={t.carousels.trending}

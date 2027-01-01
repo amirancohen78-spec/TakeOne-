@@ -7,6 +7,8 @@ import {
   Check,
   Eye,
   Film,
+  Megaphone,
+  Plus,
   Search,
   Shield,
   Trash2,
@@ -41,21 +43,42 @@ interface AdminCreditRow {
   projects?: { title: string } | null;
 }
 
+interface AdminAdRow {
+  id: string;
+  sponsor_name: string;
+  placement: "video_preroll" | "video_midroll" | "home_banner";
+  media_url: string;
+  target_url: string;
+  cta_text: string;
+  impressions_count: number;
+  clicks_count: number;
+  is_active: boolean;
+}
+
 export default function AdminDashboardPage() {
   const router = useRouter();
   const { lang } = useLanguage();
 
   const [authorized, setAuthorized] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<"users" | "projects" | "credits">(
-    "users",
-  );
+  const [activeTab, setActiveTab] = useState<
+    "users" | "projects" | "credits" | "ads"
+  >("users");
   const [searchQuery, setSearchQuery] = useState("");
 
   const [users, setUsers] = useState<AdminUserRow[]>([]);
   const [projects, setProjects] = useState<CinemaProject[]>([]);
   const [credits, setCredits] = useState<AdminCreditRow[]>([]);
   const [qualifiedViewsCount, setQualifiedViewsCount] = useState(0);
+
+  const [ads, setAds] = useState<AdminAdRow[]>([]);
+  const [sponsorName, setSponsorName] = useState("");
+  const [adPlacement, setAdPlacement] = useState<
+    "video_preroll" | "video_midroll" | "home_banner"
+  >("home_banner");
+  const [adMediaUrl, setAdMediaUrl] = useState("");
+  const [adTargetUrl, setAdTargetUrl] = useState("");
+  const [adCtaText, setAdCtaText] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -90,6 +113,7 @@ export default function AdminDashboardPage() {
         { data: allProjs },
         { data: allCreds },
         { count: viewsCount },
+        { data: allAds },
       ] = await Promise.all([
         supabase
           .from("profiles")
@@ -107,6 +131,10 @@ export default function AdminDashboardPage() {
           .from("views_leads")
           .select("id", { count: "exact", head: true })
           .eq("is_qualified_view", true),
+        supabase
+          .from("ad_campaigns")
+          .select("*")
+          .order("created_at", { ascending: false }),
       ]);
 
       if (active) {
@@ -114,6 +142,7 @@ export default function AdminDashboardPage() {
         setProjects((allProjs as CinemaProject[]) || []);
         setCredits((allCreds as unknown as AdminCreditRow[]) || []);
         setQualifiedViewsCount(viewsCount || 0);
+        setAds((allAds as AdminAdRow[]) || []);
         setLoading(false);
       }
     }
@@ -228,6 +257,66 @@ export default function AdminDashboardPage() {
       setCredits((prev) =>
         prev.map((c) => (c.id === creditId ? { ...c, status: "approved" } : c)),
       );
+    }
+  }
+
+  async function handleCreateAd(e: React.FormEvent) {
+    e.preventDefault();
+    if (!sponsorName.trim() || !adMediaUrl.trim() || !adTargetUrl.trim())
+      return;
+
+    const { data: created, error } = await supabase
+      .from("ad_campaigns")
+      .insert({
+        sponsor_name: sponsorName.trim(),
+        placement: adPlacement,
+        media_url: adMediaUrl.trim(),
+        target_url: adTargetUrl.trim(),
+        cta_text:
+          adCtaText.trim() || (lang === "he" ? "לפרטים נוספים" : "Learn More"),
+        is_active: true,
+      })
+      .select("*")
+      .single();
+
+    if (error) {
+      alert(error.message);
+      return;
+    }
+
+    if (created) {
+      setAds((prev) => [created as AdminAdRow, ...prev]);
+      setSponsorName("");
+      setAdMediaUrl("");
+      setAdTargetUrl("");
+      setAdCtaText("");
+    }
+  }
+
+  async function handleToggleAdActive(ad: AdminAdRow) {
+    const nextState = !ad.is_active;
+    const { error } = await supabase
+      .from("ad_campaigns")
+      .update({ is_active: nextState })
+      .eq("id", ad.id);
+
+    if (!error) {
+      setAds((prev) =>
+        prev.map((item) =>
+          item.id === ad.id ? { ...item, is_active: nextState } : item,
+        ),
+      );
+    }
+  }
+
+  async function handleDeleteAd(adId: string) {
+    const { error } = await supabase
+      .from("ad_campaigns")
+      .delete()
+      .eq("id", adId);
+
+    if (!error) {
+      setAds((prev) => prev.filter((item) => item.id !== adId));
     }
   }
 
@@ -369,9 +458,26 @@ export default function AdminDashboardPage() {
               ? `פיקוח קרדיטים (${credits.length})`
               : `Credits Audit (${credits.length})`}
           </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("ads")}
+            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-extrabold transition cursor-pointer ${
+              activeTab === "ads"
+                ? "bg-amber-500 text-zinc-950"
+                : "bg-white/5 text-zinc-300 hover:bg-white/10"
+            }`}
+          >
+            <Megaphone className="h-3.5 w-3.5" />
+            <span>
+              {lang === "he"
+                ? `פרסומות וחסויות (${ads.length})`
+                : `Ads & Sponsors (${ads.length})`}
+            </span>
+          </button>
         </div>
 
-        {activeTab !== "credits" && (
+        {(activeTab === "users" || activeTab === "projects") && (
           <div className="relative min-w-[240px]">
             <Search className="pointer-events-none absolute inset-y-0 right-3 my-auto h-4 w-4 text-zinc-400" />
             <input
@@ -395,7 +501,7 @@ export default function AdminDashboardPage() {
                   {lang === "he" ? "סוג חשבון" : "Account Type"}
                 </th>
                 <th className="p-3.5">
-                  {lang === "he" ? "הרשאת מנהל" : "Admin Role"}
+                  {lang === "he" ? "הרשאת צוות" : "Staff Role"}
                 </th>
               </tr>
             </thead>
@@ -476,6 +582,7 @@ export default function AdminDashboardPage() {
           </table>
         </div>
       )}
+
       {activeTab === "projects" && (
         <div className="space-y-3">
           {filteredProjects.map((proj) => (
@@ -544,7 +651,6 @@ export default function AdminDashboardPage() {
           ))}
         </div>
       )}
-
       {activeTab === "credits" && (
         <div className="space-y-2.5">
           {credits.map((c) => (
@@ -581,6 +687,168 @@ export default function AdminDashboardPage() {
               )}
             </div>
           ))}
+        </div>
+      )}
+
+      {activeTab === "ads" && (
+        <div className="space-y-6">
+          <form
+            onSubmit={handleCreateAd}
+            className="rounded-2xl border border-amber-400/25 bg-zinc-900/80 p-5 space-y-4"
+          >
+            <h2 className="text-sm font-black text-amber-400">
+              {lang === "he"
+                ? "הקמת קמפיין פרסומי חדש (AVOD / באנר)"
+                : "Create New Ad Campaign"}
+            </h2>
+
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <input
+                type="text"
+                required
+                value={sponsorName}
+                onChange={(e) => setSponsorName(e.target.value)}
+                placeholder={
+                  lang === "he" ? "שם המפרסם / נותן החסות *" : "Sponsor Name *"
+                }
+                className="rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white"
+              />
+
+              <select
+                value={adPlacement}
+                onChange={(e) =>
+                  setAdPlacement(
+                    e.target.value as
+                      | "video_preroll"
+                      | "video_midroll"
+                      | "home_banner",
+                  )
+                }
+                className="rounded-xl border border-white/15 bg-zinc-950 px-3 py-2 text-xs font-bold text-white"
+              >
+                <option value="home_banner">
+                  {lang === "he" ? "באנר בעמוד הבית (Banner)" : "Home Banner"}
+                </option>
+                <option value="video_preroll">
+                  {lang === "he"
+                    ? "פרסומת לפני סרט (Pre-roll)"
+                    : "Video Pre-roll"}
+                </option>
+                <option value="video_midroll">
+                  {lang === "he"
+                    ? "פרסומת באמצע סרט (Mid-roll)"
+                    : "Video Mid-roll"}
+                </option>
+              </select>
+
+              <input
+                type="url"
+                dir="ltr"
+                required
+                value={adMediaUrl}
+                onChange={(e) => setAdMediaUrl(e.target.value)}
+                placeholder="Media URL (Image / MP4) *"
+                className="rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white text-left"
+              />
+
+              <input
+                type="url"
+                dir="ltr"
+                required
+                value={adTargetUrl}
+                onChange={(e) => setAdTargetUrl(e.target.value)}
+                placeholder="Target Link (https://...) *"
+                className="rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-white text-left"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <input
+                type="text"
+                value={adCtaText}
+                onChange={(e) => setAdCtaText(e.target.value)}
+                placeholder={
+                  lang === "he"
+                    ? "טקסט שיווקי / קריאה לפעולה (למשל: 20% הנחה להשכרת ציוד)"
+                    : "Call to action headline..."
+                }
+                className="flex-1 min-w-[240px] rounded-xl border border-white/15 bg-black/50 px-3.5 py-2 text-xs text-white"
+              />
+
+              <button
+                type="submit"
+                className="inline-flex items-center gap-1.5 rounded-full bg-amber-500 hover:bg-amber-400 px-5 py-2 text-xs font-black text-zinc-950 cursor-pointer"
+              >
+                <Plus className="h-4 w-4" />
+                <span>{lang === "he" ? "הפעל קמפיין" : "Launch Campaign"}</span>
+              </button>
+            </div>
+          </form>
+
+          <div className="space-y-2.5">
+            {ads.map((ad) => {
+              const ctr =
+                ad.impressions_count > 0
+                  ? ((ad.clicks_count / ad.impressions_count) * 100).toFixed(1)
+                  : "0.0";
+              return (
+                <div
+                  key={ad.id}
+                  className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-white/10 bg-zinc-900/80 p-4 text-xs"
+                >
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-black text-white text-sm">
+                        {ad.sponsor_name}
+                      </span>
+                      <span className="rounded bg-white/10 px-2 py-0.5 text-[10px] font-bold text-amber-300">
+                        {ad.placement}
+                      </span>
+                    </div>
+                    <div className="mt-1 text-zinc-400">
+                      {lang === "he" ? "חשיפות:" : "Impressions:"}{" "}
+                      <strong className="text-white">
+                        {ad.impressions_count}
+                      </strong>{" "}
+                      • {lang === "he" ? "קליקים:" : "Clicks:"}{" "}
+                      <strong className="text-emerald-400">
+                        {ad.clicks_count}
+                      </strong>{" "}
+                      • CTR: <strong className="text-amber-400">{ctr}%</strong>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void handleToggleAdActive(ad)}
+                      className={`rounded-full px-3 py-1 text-[11px] font-black cursor-pointer ${
+                        ad.is_active
+                          ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
+                          : "bg-zinc-800 text-zinc-400"
+                      }`}
+                    >
+                      {ad.is_active
+                        ? lang === "he"
+                          ? "פעיל"
+                          : "Active"
+                        : lang === "he"
+                          ? "מושהה"
+                          : "Paused"}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => void handleDeleteAd(ad.id)}
+                      className="rounded-lg border border-white/10 bg-white/5 p-2 text-zinc-400 hover:text-rose-400 cursor-pointer"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
       )}
     </div>

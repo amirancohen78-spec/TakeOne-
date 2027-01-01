@@ -9,7 +9,7 @@ import { CinemaProject } from "@/lib/types";
 import { useLanguage } from "@/components/LanguageProvider";
 import { ViralPromoModal } from "@/components/ViralPromoModal";
 import { ProjectReviewsSection } from "@/components/ProjectReviewsSection";
-
+import { AdBannerSlot } from "@/components/AdBannerSlot";
 interface CreditItem {
   id: string;
   role: string;
@@ -402,6 +402,7 @@ export default function WatchProjectPage() {
               userId={userId}
             />
           </div>
+          <AdBannerSlot placement="home_banner" />
 
           <aside className="lg:col-span-4 rounded-2xl border border-white/10 bg-zinc-900/80 p-5 space-y-4 h-fit">
             <div className="flex items-center gap-2 text-amber-400">
