@@ -27,6 +27,8 @@ interface ProfileData {
   primary_role: string | null;
   contact_email: string | null;
   website_url: string | null;
+  avatar_url?: string | null;
+  banner_url?: string | null;
 }
 
 interface IncomingCredit {
@@ -49,6 +51,11 @@ export default function StudioPage() {
   const [primaryRole, setPrimaryRole] = useState("");
   const [bio, setBio] = useState("");
   const [websiteUrl, setWebsiteUrl] = useState("");
+  const [avatarUrl, setAvatarUrl] = useState("");
+  const [bannerUrl, setBannerUrl] = useState("");
+  const [uploadingImg, setUploadingImg] = useState<"avatar" | "banner" | null>(
+    null,
+  );
 
   const [myProjects, setMyProjects] = useState<CinemaProject[]>([]);
   const [myCredits, setMyCredits] = useState<IncomingCredit[]>([]);
@@ -97,6 +104,9 @@ export default function StudioPage() {
         setPrimaryRole(p?.primary_role || "");
         setBio(p?.bio || "");
         setWebsiteUrl(p?.website_url || "");
+        setAvatarUrl(p?.avatar_url || "");
+        setBannerUrl(p?.banner_url || "");
+
         setMyProjects((projs as CinemaProject[]) || []);
         setMyCredits((creds as unknown as IncomingCredit[]) || []);
         setLoading(false);
@@ -124,6 +134,29 @@ export default function StudioPage() {
       );
     }
   }
+  async function handleProfileImageUpload(
+    file: File,
+    kind: "avatar" | "banner",
+  ) {
+    if (!profile?.id) return;
+    setUploadingImg(kind);
+    const ext = file.name.split(".").pop() || "jpg";
+    const path = `${profile.id}/${kind}_${Date.now()}.${ext}`;
+
+    const { error } = await supabase.storage
+      .from("avatars")
+      .upload(path, file, { upsert: true });
+
+    if (error) {
+      alert(error.message);
+    } else {
+      const { data } = supabase.storage.from("avatars").getPublicUrl(path);
+      if (kind === "avatar") setAvatarUrl(data.publicUrl);
+      else setBannerUrl(data.publicUrl);
+    }
+    setUploadingImg(null);
+  }
+
   async function handleSaveProfile(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
@@ -147,6 +180,8 @@ export default function StudioPage() {
       bio: bio.trim() || null,
       website_url: websiteUrl.trim() || null,
       contact_email: authData.user?.email || null,
+      avatar_url: avatarUrl.trim() || null,
+      banner_url: bannerUrl.trim() || null,
     });
 
     if (!error) {
@@ -318,6 +353,51 @@ export default function StudioPage() {
           <h2 className="text-lg font-black text-white">
             {lang === "he" ? "פרטי פרופיל מקצועי" : "Industry Profile"}
           </h2>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-amber-400/40 bg-amber-500/10 p-3 text-center text-xs font-bold text-amber-300 hover:bg-amber-500/20">
+              <span>
+                {uploadingImg === "avatar"
+                  ? "..."
+                  : lang === "he"
+                    ? "העלה תמונת פרופיל"
+                    : "Upload Avatar"}
+              </span>
+              {avatarUrl && (
+                <span className="text-[10px] text-emerald-400">✓ הועלתה</span>
+              )}
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) void handleProfileImageUpload(f, "avatar");
+                }}
+              />
+            </label>
+
+            <label className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-white/15 bg-black/40 p-3 text-center text-xs font-bold text-zinc-300 hover:text-white">
+              <span>
+                {uploadingImg === "banner"
+                  ? "..."
+                  : lang === "he"
+                    ? "העלה באנר לעמוד"
+                    : "Upload Banner"}
+              </span>
+              {bannerUrl && (
+                <span className="text-[10px] text-emerald-400">✓ הועלה</span>
+              )}
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) void handleProfileImageUpload(f, "banner");
+                }}
+              />
+            </label>
+          </div>
 
           <div>
             <label className="mb-1 block text-xs font-bold text-zinc-300">

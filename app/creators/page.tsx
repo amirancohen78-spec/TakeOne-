@@ -12,6 +12,7 @@ interface IndustryMember {
   account_type: "viewer" | "creator" | "production_company";
   primary_role: string | null;
   bio: string | null;
+  avatar_url?: string | null;
 }
 
 export default function CreatorsDirectoryPage() {
@@ -28,7 +29,7 @@ export default function CreatorsDirectoryPage() {
     async function loadDirectory() {
       const { data } = await supabase
         .from("profiles")
-        .select("id, full_name, account_type, primary_role, bio")
+        .select("id, full_name, account_type, primary_role, bio , avatar_url")
         .in("account_type", ["creator", "production_company"])
         .order("created_at", { ascending: false });
 
@@ -174,9 +175,23 @@ export default function CreatorsDirectoryPage() {
                   <ArrowUpLeft className="h-4 w-4 text-zinc-500 group-hover:text-amber-400 transition" />
                 </div>
 
-                <h2 className="text-lg font-black text-white group-hover:text-amber-300 transition">
-                  {member.full_name}
-                </h2>
+                <div className="flex items-center gap-3">
+                  {member.avatar_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={member.avatar_url}
+                      alt={member.full_name}
+                      className="h-10 w-10 rounded-full object-cover border border-amber-400/50"
+                    />
+                  ) : (
+                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-500/20 border border-amber-400/40 text-sm font-black text-amber-400">
+                      {member.full_name.charAt(0)}
+                    </div>
+                  )}
+                  <h2 className="text-lg font-black text-white group-hover:text-amber-300 transition">
+                    {member.full_name}
+                  </h2>
+                </div>
 
                 {member.bio && (
                   <p className="text-xs text-zinc-400 line-clamp-2 leading-relaxed">

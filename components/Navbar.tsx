@@ -14,6 +14,7 @@ import {
 import type { User as SupabaseUser } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 import { useLanguage } from "@/components/LanguageProvider";
+import { NotificationsBell } from "@/components/NotificationsBell";
 
 const OWNER_EMAIL = "amirancohen78@gmail.com";
 
@@ -150,6 +151,7 @@ export function Navbar() {
 
           {user ? (
             <div className="flex items-center gap-2">
+              <NotificationsBell userId={user.id} />
               <Link
                 href="/studio"
                 className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-400/10 px-3.5 py-1.5 text-xs font-extrabold text-amber-300 hover:bg-amber-400/20 transition"

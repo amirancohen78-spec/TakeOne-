@@ -21,6 +21,8 @@ interface CreatorProfile {
   id: string;
   full_name: string;
   account_type: string;
+  avatar_url?: string | null;
+  banner_url?: string | null;
   bio: string | null;
   primary_role: string | null;
   contact_email: string | null;
@@ -152,21 +154,45 @@ export default function CreatorPortfolioPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 space-y-8">
       {/* כרטיס זהות היוצר / חברת ההפקה */}
-      <div className="rounded-2xl border border-white/10 bg-gradient-to-b from-zinc-900 to-[#0B0F17] p-6 sm:p-8 shadow-2xl space-y-5">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-1.5">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-3 py-0.5 text-[11px] font-extrabold text-amber-400 border border-amber-400/30">
-              <Briefcase className="h-3 w-3" />
-              <span>
-                {creator.primary_role ||
-                  (lang === "he"
-                    ? "יוצר קולנוע עצמאי"
-                    : "Independent Filmmaker")}
+      <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-b from-zinc-900 to-[#0B0F17] p-6 sm:p-8 shadow-2xl space-y-5">
+        {creator.banner_url && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={creator.banner_url}
+            alt={creator.full_name}
+            className="absolute inset-0 h-full w-full object-cover opacity-20 pointer-events-none"
+          />
+        )}
+
+        <div className="relative flex flex-wrap items-start justify-between gap-4">
+          <div className="flex items-center gap-4">
+            {creator.avatar_url ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={creator.avatar_url}
+                alt={creator.full_name}
+                className="h-16 w-16 sm:h-20 sm:w-20 rounded-full object-cover border-2 border-amber-400 shadow-lg"
+              />
+            ) : (
+              <div className="flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center rounded-full bg-amber-500/20 border-2 border-amber-400/50 text-2xl font-black text-amber-400">
+                {creator.full_name.charAt(0)}
+              </div>
+            )}
+
+            <div className="space-y-1.5">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-3 py-0.5 text-[11px] font-extrabold text-amber-400 border border-amber-400/30">
+                <Briefcase className="h-3 w-3" />
+                <span>
+                  {creator.primary_role ||
+                    (lang === "he"
+                      ? "יוצר קולנוע עצמאי"
+                      : "Independent Filmmaker")}
+                </span>
               </span>
-            </span>
-            <h1 className="text-2xl sm:text-4xl font-black text-white">
-              {creator.full_name}
-            </h1>
+              <h1 className="text-2xl sm:text-4xl font-black text-white">
+                {creator.full_name}
+              </h1>
+            </div>
           </div>
 
           {userId !== creator.id && (
