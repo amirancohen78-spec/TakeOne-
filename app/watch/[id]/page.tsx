@@ -3,11 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { Bell, Clock, Film, Heart, Share2, Star, Users } from "lucide-react";
+import { Bell, Clock, Film, Heart, Play, Share2, Users } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { CinemaProject } from "@/lib/types";
 import { useLanguage } from "@/components/LanguageProvider";
 import { ViralPromoModal } from "@/components/ViralPromoModal";
+import { ProjectReviewsSection } from "@/components/ProjectReviewsSection";
 
 interface CreditItem {
   id: string;
@@ -40,12 +41,11 @@ export default function WatchProjectPage() {
   const [userId, setUserId] = useState<string | null>(null);
   const [liked, setLiked] = useState(false);
   const [likesCount, setLikesCount] = useState(0);
-  const [rating, setRating] = useState<number>(0);
-  const [comment, setComment] = useState("");
   const [countdownText, setCountdownText] = useState<string | null>(null);
   const [adActive, setAdActive] = useState(false);
   const [adShown, setAdShown] = useState(false);
   const [, setLoading] = useState(true);
+  const [trailerMode, setTrailerMode] = useState(false);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const viewLoggedRef = useRef(false);
@@ -131,6 +131,7 @@ export default function WatchProjectPage() {
   function handleTimeUpdate() {
     const vid = videoRef.current;
     if (!vid || !project) return;
+
     const sec = Math.floor(vid.currentTime);
 
     if (sec >= 45 && !viewLoggedRef.current) {
@@ -140,6 +141,10 @@ export default function WatchProjectPage() {
         episode_id: activeEpisode?.id || null,
         user_id: userId,
         watch_seconds: sec,
+        referral_source:
+          typeof window !== "undefined"
+            ? new URLSearchParams(window.location.search).get("ref") || "direct"
+            : "direct",
       });
     }
 
@@ -178,37 +183,8 @@ export default function WatchProjectPage() {
       setLiked(true);
       setLikesCount((c) => c + 1);
     }
-  }
-
-  async function handleSaveReview(e: React.FormEvent) {
-    e.preventDefault();
-    if (!userId || !project || rating < 1) return;
-    await supabase.from("reviews").upsert({
-      user_id: userId,
-      project_id: project.id,
-      rating,
-      comment: comment.trim() || null,
-    });
-
-    if (project.creator_id !== userId) {
-      await supabase.from("notifications").insert({
-        user_id: project.creator_id,
-        title:
-          lang === "he"
-            ? `ביקורת חדשה (${rating}★) על "${project.title}"`
-            : `New ${rating}★ Review on "${project.title}"`,
-        message:
-          comment.trim() ||
-          (lang === "he"
-            ? "צופה דירג את היצירה שלך ב-TakeOne."
-            : "A viewer rated your release on TakeOne."),
-        type: "review_received",
-        reference_id: project.id,
-      });
-    }
 
     alert(lang === "he" ? "הביקורת נשמרה בהצלחה!" : "Review saved!");
-    setComment("");
   }
 
   if (!project) {
@@ -219,8 +195,12 @@ export default function WatchProjectPage() {
     );
   }
   if (project.creator_id !== userId) {
-    const currentVideoUrl =
-      project.type === "series" ? activeEpisode?.video_url : project.video_url;
+    const currentVideoUrl = trailerMode
+      ? project.trailer_url
+      : project.type === "series"
+        ? activeEpisode?.video_url
+        : project.video_url;
+
     const currentPosterUrl =
       (project.type === "series" && activeEpisode?.thumbnail_url) ||
       project.banner_url ||
@@ -382,6 +362,28 @@ export default function WatchProjectPage() {
                     }
                     posterUrl={project.poster_url}
                   />
+                  {project.trailer_url && (
+                    <button
+                      type="button"
+                      onClick={() => setTrailerMode((m) => !m)}
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-extrabold transition cursor-pointer ${
+                        trailerMode
+                          ? "border-amber-400 bg-amber-500 text-zinc-950"
+                          : "border-white/15 bg-white/5 text-zinc-200 hover:bg-white/10"
+                      }`}
+                    >
+                      <Play className="h-3.5 w-3.5 fill-current" />
+                      <span>
+                        {trailerMode
+                          ? lang === "he"
+                            ? "חזור ליצירה המלאה"
+                            : "Back to Full Feature"
+                          : lang === "he"
+                            ? "צפה בטריילר"
+                            : "Watch Trailer"}
+                      </span>
+                    </button>
+                  )}
 
                   <Share2 className="h-4 w-4 text-amber-400" />
                   <span>{lang === "he" ? "שתף" : "Share"}</span>
@@ -393,51 +395,12 @@ export default function WatchProjectPage() {
               {activeEpisode?.description || project.synopsis}
             </p>
 
-            <form
-              onSubmit={handleSaveReview}
-              className="rounded-2xl border border-white/10 bg-zinc-900/70 p-5 space-y-3"
-            >
-              <h3 className="text-sm font-black text-white">
-                {lang === "he" ? "דרגו את היצירה" : "Rate this Project"}
-              </h3>
-              <div className="flex items-center gap-1.5">
-                {[1, 2, 3, 4, 5].map((num) => (
-                  <button
-                    key={num}
-                    type="button"
-                    onClick={() => setRating(num)}
-                    className="cursor-pointer p-1"
-                  >
-                    <Star
-                      className={`h-5 w-5 ${
-                        rating >= num
-                          ? "text-amber-400 fill-current"
-                          : "text-zinc-600"
-                      }`}
-                    />
-                  </button>
-                ))}
-              </div>
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={comment}
-                  onChange={(e) => setComment(e.target.value)}
-                  placeholder={
-                    lang === "he"
-                      ? "כתבו ביקורת קצרה ליוצרים..."
-                      : "Write a short review..."
-                  }
-                  className="flex-1 rounded-xl border border-white/15 bg-black/50 px-3.5 py-2 text-xs text-white"
-                />
-                <button
-                  type="submit"
-                  className="rounded-xl bg-amber-500 px-4 py-2 text-xs font-black text-zinc-950 hover:bg-amber-400 cursor-pointer"
-                >
-                  {lang === "he" ? "שלח" : "Post"}
-                </button>
-              </div>
-            </form>
+            <ProjectReviewsSection
+              projectId={project.id}
+              creatorId={project.creator_id}
+              projectTitle={project.title}
+              userId={userId}
+            />
           </div>
 
           <aside className="lg:col-span-4 rounded-2xl border border-white/10 bg-zinc-900/80 p-5 space-y-4 h-fit">
