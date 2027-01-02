@@ -73,17 +73,11 @@ export default function WatchProjectPage() {
       const uid = authData.user?.id ?? null;
       if (active) setUserId(uid);
 
-      const cleanId = decodeURIComponent(String(projectId || "")).trim();
-
-      const { data: proj, error: projError } = await supabase
+      const { data: proj } = await supabase
         .from("projects")
         .select("*")
-        .eq("id", cleanId)
+        .eq("id", projectId)
         .maybeSingle();
-
-      if (projError) {
-        console.error("Watch query error:", projError);
-      }
 
       if (proj?.creator_id) {
         const { data: creatorProf } = await supabase
