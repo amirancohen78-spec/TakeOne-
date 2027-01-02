@@ -31,16 +31,17 @@ export interface EpisodeItem {
 
 function getEmbedUrl(url?: string | null): string | null {
   if (!url) return null;
+
   const ytMatch = url.match(
     /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/,
   );
-  if (ytMatch) {
-    return `https://youtube.com{ytMatch[1]}?autoplay=0&rel=0`;
+  if (ytMatch && ytMatch[1]) {
+    return "https://youtube.com" + ytMatch[1] + "?autoplay=0&rel=0";
   }
 
   const vimeoMatch = url.match(/vimeo\.com\/(\d+)/);
-  if (vimeoMatch) {
-    return `https://vimeo.com{vimeoMatch[1]}`;
+  if (vimeoMatch && vimeoMatch[1]) {
+    return "https://vimeo.com" + vimeoMatch[1];
   }
 
   return null;
