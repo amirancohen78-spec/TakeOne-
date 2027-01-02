@@ -68,7 +68,7 @@ export default function WatchProjectPage() {
       const { data: proj } = await supabase
         .from("projects")
         .select("*")
-        .eq(isUuid ? "id" : "slug", projectId)
+        .eq("id", projectId)
         .maybeSingle();
 
       const realId = proj?.id || projectId;
