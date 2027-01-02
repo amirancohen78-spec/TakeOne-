@@ -18,6 +18,8 @@ import { supabase } from "@/lib/supabase";
 import { CinemaProject } from "@/lib/types";
 import { useLanguage } from "@/components/LanguageProvider";
 import { CreatorAnalyticsCard } from "@/components/CreatorAnalyticsCard";
+import { StudioFriendsCard } from "@/components/StudioFriendsCard";
+
 interface ProfileData {
   id: string;
   full_name: string;
@@ -242,6 +244,7 @@ export default function StudioPage() {
           </p>
         </div>
         <CreatorAnalyticsCard projectIds={myProjects.map((p) => p.id)} />
+        {profile?.id && <StudioFriendsCard userId={profile.id} />}
 
         <div className="flex flex-wrap items-center gap-3">
           {profile && (

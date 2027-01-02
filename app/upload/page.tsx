@@ -17,6 +17,7 @@ import {
 import { supabase } from "@/lib/supabase";
 import { AGE_RATINGS, GENRES } from "@/lib/i18n";
 import { useLanguage } from "@/components/LanguageProvider";
+import Link from "next/link";
 
 interface CreditDraft {
   id: string;
@@ -241,6 +242,53 @@ export default function UploadProjectPage() {
       icon: Users,
     },
   ];
+  const [isViewerOnly, setIsViewerOnly] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    async function checkAccountRole() {
+      const { data: authData } = await supabase.auth.getUser();
+      const uid = authData.user?.id;
+      if (!uid) return;
+      const { data: prof } = await supabase
+        .from("profiles")
+        .select("account_type")
+        .eq("id", uid)
+        .maybeSingle();
+      if (active && prof?.account_type === "viewer") {
+        setIsViewerOnly(true);
+      }
+    }
+    void checkAccountRole();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  if (isViewerOnly) {
+    return (
+      <div className="mx-auto max-w-xl px-4 py-20 text-center space-y-4">
+        <h1 className="text-2xl font-black text-white">
+          {lang === "he"
+            ? "העלאת פרויקטים פתוחה ליוצרים וחברות הפקה"
+            : "Uploading is available for Creators & Studios"}
+        </h1>
+        <p className="text-xs sm:text-sm text-zinc-400">
+          {lang === "he"
+            ? "החשבון שלך מוגדר כרגע כצופה וחובב קולנוע. תוכל לשנות את סוג החשבון ליוצר בכל רגע מתוך הגדרות הסטודיו."
+            : "Your account is currently set to Viewer. You can switch to a Creator account anytime in your Studio."}
+        </p>
+        <Link
+          href="/studio"
+          className="inline-flex items-center justify-center rounded-full bg-amber-500 px-6 py-2.5 text-xs font-black text-zinc-950 hover:bg-amber-400"
+        >
+          {lang === "he"
+            ? "מעבר להגדרות הפרופיל בסטודיו"
+            : "Go to Studio Settings"}
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 space-y-8">

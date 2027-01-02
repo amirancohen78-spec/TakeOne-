@@ -64,6 +64,28 @@ export default async function WatchProjectPage({
       .eq("project_id", id),
   ]);
 
+  const rawCredits = (credList as CreditItem[]) || [];
+  const taggedUserIds = Array.from(
+    new Set(rawCredits.map((c) => c.user_id).filter(Boolean) as string[]),
+  );
+
+  const avatarMap: Record<string, string | null> = {};
+  if (taggedUserIds.length > 0) {
+    const { data: taggedProfs } = await supabase
+      .from("profiles")
+      .select("id, avatar_url")
+      .in("id", taggedUserIds);
+
+    (taggedProfs || []).forEach((p) => {
+      avatarMap[p.id] = p.avatar_url || null;
+    });
+  }
+
+  const enrichedCredits: CreditItem[] = rawCredits.map((c) => ({
+    ...c,
+    avatar_url: c.user_id ? avatarMap[c.user_id] || null : null,
+  }));
+
   const enrichedProject: CinemaProject = {
     ...(proj as CinemaProject),
     profiles: creatorProf ? { full_name: creatorProf.full_name } : null,
@@ -72,7 +94,7 @@ export default async function WatchProjectPage({
   return (
     <WatchPlayerClient
       project={enrichedProject}
-      credits={(credList as CreditItem[]) || []}
+      credits={enrichedCredits}
       episodes={(epList as EpisodeItem[]) || []}
       initialLikesCount={count || 0}
     />

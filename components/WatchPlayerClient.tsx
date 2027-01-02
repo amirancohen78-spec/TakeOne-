@@ -16,6 +16,7 @@ export interface CreditItem {
   custom_name: string | null;
   status: string;
   user_id: string | null;
+  avatar_url?: string | null;
 }
 
 export interface EpisodeItem {
@@ -416,7 +417,6 @@ export function WatchPlayerClient({
                 : "Cast & Crew (Living Credits)"}
             </h2>
           </div>
-
           {credits.length === 0 ? (
             <p className="text-xs text-zinc-400">
               {lang === "he"
@@ -428,27 +428,43 @@ export function WatchPlayerClient({
               {credits.map((c) => (
                 <div
                   key={c.id}
-                  className="flex items-center justify-between rounded-xl border border-white/10 bg-black/40 px-3.5 py-2.5 text-xs"
+                  className="flex items-center justify-between gap-2.5 rounded-xl border border-white/10 bg-black/40 px-3.5 py-2.5 text-xs"
                 >
-                  <div>
-                    <div className="text-[11px] font-bold text-amber-400">
-                      {c.role}
-                    </div>
-                    {c.user_id ? (
-                      <Link
-                        href={`/creator/${c.user_id}`}
-                        className="font-extrabold text-white hover:underline"
-                      >
-                        {c.custom_name}
-                      </Link>
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    {c.avatar_url ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={c.avatar_url}
+                        alt={c.custom_name || c.role}
+                        className="h-9 w-9 rounded-full object-cover border border-amber-400/50 flex-shrink-0"
+                      />
                     ) : (
-                      <div className="font-extrabold text-white">
-                        {c.custom_name}
+                      <div className="flex h-9 w-9 items-center justify-center rounded-full bg-amber-500/20 border border-amber-400/30 text-xs font-black text-amber-400 flex-shrink-0">
+                        {(c.custom_name || c.role).charAt(0)}
                       </div>
                     )}
+
+                    <div className="min-w-0">
+                      <div className="text-[11px] font-bold text-amber-400">
+                        {c.role}
+                      </div>
+                      {c.user_id ? (
+                        <Link
+                          href={`/creator/${c.user_id}`}
+                          className="block truncate font-extrabold text-white hover:underline"
+                        >
+                          {c.custom_name}
+                        </Link>
+                      ) : (
+                        <div className="truncate font-extrabold text-white">
+                          {c.custom_name}
+                        </div>
+                      )}
+                    </div>
                   </div>
+
                   {c.status === "approved" && (
-                    <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+                    <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-300 flex-shrink-0">
                       ✓ Verified
                     </span>
                   )}

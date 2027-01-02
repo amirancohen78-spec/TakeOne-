@@ -29,6 +29,7 @@ export function Navbar() {
   const [user, setUser] = useState<SupabaseUser | null>(null);
   const [profileName, setProfileName] = useState<string>("");
   const [isAdmin, setIsAdmin] = useState(false);
+  const [accountType, setAccountType] = useState<string>("viewer");
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
@@ -52,16 +53,18 @@ export function Navbar() {
         const isOwner = currentUser.email?.toLowerCase() === OWNER_EMAIL;
         const { data: prof } = await supabase
           .from("profiles")
-          .select("full_name, is_admin")
+          .select("full_name, is_admin, account_type")
           .eq("id", currentUser.id)
           .maybeSingle();
 
         setIsAdmin(Boolean(prof?.is_admin) || isOwner);
+        setAccountType(prof?.account_type || "viewer");
         if (prof?.full_name) {
           setProfileName(prof.full_name);
         }
       } else {
         setIsAdmin(false);
+        setAccountType("viewer");
         setProfileName("");
       }
     }
@@ -77,15 +80,17 @@ export function Navbar() {
         if (nextUser.email?.toLowerCase() === OWNER_EMAIL) setIsAdmin(true);
         void supabase
           .from("profiles")
-          .select("full_name, is_admin")
+          .select("full_name, is_admin, account_type")
           .eq("id", nextUser.id)
           .maybeSingle()
           .then(({ data: prof }) => {
             if (prof?.full_name) setProfileName(prof.full_name);
             if (prof?.is_admin) setIsAdmin(true);
+            setAccountType(prof?.account_type || "viewer");
           });
       } else {
         setIsAdmin(false);
+        setAccountType("viewer");
         setProfileName("");
       }
     });
@@ -98,6 +103,7 @@ export function Navbar() {
     await supabase.auth.signOut();
     setUser(null);
     setIsAdmin(false);
+    setAccountType("viewer");
     setProfileName("");
     router.push("/");
     router.refresh();
@@ -111,7 +117,6 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-50 border-b border-white/10 bg-[#0B0F17]/95 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
-        {/* צד ימין: לוגו + קישורים ראשיים */}
         <div className="flex items-center gap-6">
           <Link
             href="/"
@@ -141,14 +146,12 @@ export function Navbar() {
           </nav>
         </div>
 
-        {/* מרכז: חיפוש גלובלי */}
         <div className="flex-1 max-w-xs hidden sm:block">
           <GlobalSearchBar />
         </div>
 
-        {/* צד שמאל: העלאת פרויקט, שפה, התראות ותפריט משתמש נפתח */}
         <div className="flex items-center gap-2.5 flex-shrink-0">
-          {user && (
+          {user && accountType !== "viewer" && (
             <Link
               href="/upload"
               className="inline-flex items-center gap-1.5 rounded-full bg-amber-500 hover:bg-amber-400 px-3.5 py-1.5 text-xs font-black text-zinc-950 transition shadow-md whitespace-nowrap"
@@ -172,7 +175,6 @@ export function Navbar() {
             <>
               <NotificationsBell userId={user.id} />
 
-              {/* תפריט משתמש נפתח (Dropdown) */}
               <div ref={menuRef} className="relative">
                 <button
                   type="button"
@@ -199,6 +201,7 @@ export function Navbar() {
                       <Film className="h-4 w-4 text-amber-400" />
                       <span>{t.nav.dashboard}</span>
                     </Link>
+
                     <Link
                       href="/messages"
                       onClick={() => setMenuOpen(false)}
