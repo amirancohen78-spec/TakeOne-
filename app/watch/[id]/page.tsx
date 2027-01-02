@@ -223,8 +223,11 @@ export default function WatchProjectPage() {
 
   if (!project) {
     return (
-      <div className="py-24 text-center text-sm text-rose-400">
-        {lang === "he" ? "הפרויקט לא נמצא" : "Project not found"}
+      <div className="py-24 text-center text-sm text-rose-400 space-y-2">
+        <div>{lang === "he" ? "הפרויקט לא נמצא" : "Project not found"}</div>
+        <div dir="ltr" className="text-xs text-zinc-500">
+          ID: {String(projectId)}
+        </div>
       </div>
     );
   }
