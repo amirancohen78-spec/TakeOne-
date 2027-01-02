@@ -45,7 +45,12 @@ function getEmbedUrl(url?: string | null): string | null {
 
 export default function WatchProjectPage() {
   const params = useParams();
-  const projectId = params?.id as string;
+  const projectId =
+    (params?.id as string) ||
+    (typeof window !== "undefined"
+      ? window.location.pathname.split("/watch/")[1]?.split("/")[0] || ""
+      : "");
+
   const { lang } = useLanguage();
 
   const [project, setProject] = useState<CinemaProject | null>(null);
