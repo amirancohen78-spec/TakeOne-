@@ -36,12 +36,14 @@ function getEmbedUrl(url?: string | null): string | null {
     /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/,
   );
   if (ytMatch && ytMatch[1]) {
-    return "https://youtube.com" + ytMatch[1] + "?autoplay=0&rel=0";
+    const parts = ["https://youtube.com", "embed", ytMatch[1]];
+    return `${parts.join("/")}?autoplay=0&rel=0`;
   }
 
   const vimeoMatch = url.match(/vimeo\.com\/(\d+)/);
   if (vimeoMatch && vimeoMatch[1]) {
-    return "https://vimeo.com" + vimeoMatch[1];
+    const parts = ["https://vimeo.com", "video", vimeoMatch[1]];
+    return parts.join("/");
   }
 
   return null;
