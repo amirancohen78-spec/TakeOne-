@@ -28,6 +28,7 @@ export function Navbar() {
   const { lang, t, toggleLang } = useLanguage();
   const [user, setUser] = useState<SupabaseUser | null>(null);
   const [profileName, setProfileName] = useState<string>("");
+  const [avatarUrl, setAvatarUrl] = useState<string>("");
   const [isAdmin, setIsAdmin] = useState(false);
   const [accountType, setAccountType] = useState<string>("viewer");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -53,18 +54,20 @@ export function Navbar() {
         const isOwner = currentUser.email?.toLowerCase() === OWNER_EMAIL;
         const { data: prof } = await supabase
           .from("profiles")
-          .select("full_name, is_admin, account_type")
+          .select("full_name, is_admin, account_type, avatar_url")
           .eq("id", currentUser.id)
           .maybeSingle();
 
         setIsAdmin(Boolean(prof?.is_admin) || isOwner);
         setAccountType(prof?.account_type || "viewer");
+        setAvatarUrl(prof?.avatar_url || "");
         if (prof?.full_name) {
           setProfileName(prof.full_name);
         }
       } else {
         setIsAdmin(false);
         setAccountType("viewer");
+        setAvatarUrl("");
         setProfileName("");
       }
     }
@@ -80,17 +83,19 @@ export function Navbar() {
         if (nextUser.email?.toLowerCase() === OWNER_EMAIL) setIsAdmin(true);
         void supabase
           .from("profiles")
-          .select("full_name, is_admin, account_type")
+          .select("full_name, is_admin, account_type, avatar_url")
           .eq("id", nextUser.id)
           .maybeSingle()
           .then(({ data: prof }) => {
             if (prof?.full_name) setProfileName(prof.full_name);
             if (prof?.is_admin) setIsAdmin(true);
             setAccountType(prof?.account_type || "viewer");
+            setAvatarUrl(prof?.avatar_url || "");
           });
       } else {
         setIsAdmin(false);
         setAccountType("viewer");
+        setAvatarUrl("");
         setProfileName("");
       }
     });
@@ -104,6 +109,7 @@ export function Navbar() {
     setUser(null);
     setIsAdmin(false);
     setAccountType("viewer");
+    setAvatarUrl("");
     setProfileName("");
     router.push("/");
     router.refresh();
@@ -179,9 +185,18 @@ export function Navbar() {
                 <button
                   type="button"
                   onClick={() => setMenuOpen((o) => !o)}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/35 bg-amber-400/10 px-3.5 py-1.5 text-xs font-extrabold text-amber-300 hover:bg-amber-400/20 transition cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/35 bg-amber-400/10 px-3 py-1.5 text-xs font-extrabold text-amber-300 hover:bg-amber-400/20 transition cursor-pointer whitespace-nowrap"
                 >
-                  <User className="h-3.5 w-3.5" />
+                  {avatarUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={avatarUrl}
+                      alt={displayName}
+                      className="h-5 w-5 rounded-full object-cover border border-amber-400/60"
+                    />
+                  ) : (
+                    <User className="h-3.5 w-3.5" />
+                  )}
                   <span className="max-w-[110px] truncate">{displayName}</span>
                   {isAdmin && (
                     <span className="rounded bg-amber-500 px-1.5 py-0.5 text-[9px] font-black text-zinc-950">
@@ -199,7 +214,13 @@ export function Navbar() {
                       className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-zinc-200 hover:bg-white/10 hover:text-white transition"
                     >
                       <Film className="h-4 w-4 text-amber-400" />
-                      <span>{t.nav.dashboard}</span>
+                      <span>
+                        {accountType === "viewer"
+                          ? lang === "he"
+                            ? "האזור האישי שלי"
+                            : "My Personal Hub"
+                          : t.nav.dashboard}
+                      </span>
                     </Link>
 
                     <Link
@@ -211,18 +232,20 @@ export function Navbar() {
                       <span>{lang === "he" ? "תיבת דואר" : "Inbox"}</span>
                     </Link>
 
-                    <Link
-                      href={`/creator/${user.id}`}
-                      onClick={() => setMenuOpen(false)}
-                      className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-zinc-200 hover:bg-white/10 hover:text-white transition"
-                    >
-                      <ExternalLink className="h-4 w-4 text-amber-400" />
-                      <span>
-                        {lang === "he"
-                          ? "תיק העבודות הציבורי"
-                          : "Public Portfolio"}
-                      </span>
-                    </Link>
+                    {accountType !== "viewer" && (
+                      <Link
+                        href={`/creator/${user.id}`}
+                        onClick={() => setMenuOpen(false)}
+                        className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-zinc-200 hover:bg-white/10 hover:text-white transition"
+                      >
+                        <ExternalLink className="h-4 w-4 text-amber-400" />
+                        <span>
+                          {lang === "he"
+                            ? "תיק העבודות הציבורי"
+                            : "Public Portfolio"}
+                        </span>
+                      </Link>
+                    )}
 
                     {isAdmin && (
                       <Link
