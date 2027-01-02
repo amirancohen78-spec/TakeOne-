@@ -30,6 +30,19 @@ interface EpisodeItem {
   duration_seconds: number;
 }
 
+function getEmbedUrl(url?: string | null): string | null {
+  if (!url) return null;
+  const ytMatch = url.match(
+    /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/,
+  );
+  if (ytMatch) return `https://youtube.com{ytMatch[1]}?autoplay=0&rel=0`;
+
+  const vimeoMatch = url.match(/vimeo\.com\/(\d+)/);
+  if (vimeoMatch) return `https://vimeo.com{vimeoMatch[1]}`;
+
+  return null;
+}
+
 export default function WatchProjectPage() {
   const params = useParams();
   const projectId = params?.id as string;
@@ -60,18 +73,11 @@ export default function WatchProjectPage() {
       const uid = authData.user?.id ?? null;
       if (active) setUserId(uid);
 
-      const isUuid =
-        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-          projectId,
-        );
-
       const { data: proj } = await supabase
         .from("projects")
         .select("*")
         .eq("id", projectId)
         .maybeSingle();
-
-      const realId = proj?.id || projectId;
 
       if (proj?.creator_id) {
         const { data: creatorProf } = await supabase
@@ -90,12 +96,12 @@ export default function WatchProjectPage() {
       const { data: credList } = await supabase
         .from("credits")
         .select("id, role, custom_name, status, user_id")
-        .eq("project_id", realId);
+        .eq("project_id", projectId);
 
       const { data: epList } = await supabase
         .from("episodes")
         .select("*")
-        .eq("project_id", realId)
+        .eq("project_id", projectId)
         .eq("status", "published")
         .order("season_number", { ascending: true })
         .order("episode_number", { ascending: true });
@@ -103,13 +109,13 @@ export default function WatchProjectPage() {
       const { count: totalLikes } = await supabase
         .from("likes")
         .select("id", { count: "exact", head: true })
-        .eq("project_id", realId);
+        .eq("project_id", projectId);
 
       if (uid) {
         const { data: myLike } = await supabase
           .from("likes")
           .select("id")
-          .eq("project_id", realId)
+          .eq("project_id", projectId)
           .eq("user_id", uid)
           .maybeSingle();
         if (active) setLiked(!!myLike);
@@ -131,7 +137,6 @@ export default function WatchProjectPage() {
       active = false;
     };
   }, [projectId]);
-
   useEffect(() => {
     if (!project?.premiere_at || project.status !== "scheduled") return;
     const targetMs = new Date(project.premiere_at).getTime();
@@ -230,6 +235,8 @@ export default function WatchProjectPage() {
       ? activeEpisode?.video_url
       : project.video_url;
 
+  const embedUrl = getEmbedUrl(currentVideoUrl);
+
   const currentPosterUrl =
     (project.type === "series" && activeEpisode?.thumbnail_url) ||
     project.banner_url ||
@@ -253,6 +260,14 @@ export default function WatchProjectPage() {
               {countdownText}
             </div>
           </div>
+        ) : embedUrl ? (
+          <iframe
+            src={embedUrl}
+            title={project.title}
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowFullScreen
+            className="h-full w-full border-0"
+          />
         ) : currentVideoUrl ? (
           <>
             <video
@@ -288,7 +303,6 @@ export default function WatchProjectPage() {
           </div>
         )}
       </div>
-
       {project.type === "series" && episodes.length > 0 && (
         <section className="rounded-2xl border border-white/10 bg-zinc-900/70 p-5 space-y-3">
           <h2 className="text-sm font-black text-amber-400">
@@ -305,6 +319,7 @@ export default function WatchProjectPage() {
                   type="button"
                   onClick={() => {
                     viewLoggedRef.current = false;
+                    setTrailerMode(false);
                     setActiveEpisode(ep);
                   }}
                   className={`flex items-center justify-between rounded-xl border p-3 text-right transition cursor-pointer ${
@@ -329,13 +344,16 @@ export default function WatchProjectPage() {
           </div>
         </section>
       )}
+
       <div className="grid gap-8 lg:grid-cols-12">
-        <div className="lg:col-span-8 space-y-5">
+        <div className="lg:col-span-8 space-y-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <h1 className="text-2xl sm:text-3xl font-black text-white">
                 {project.title}
-                {activeEpisode ? ` — ${activeEpisode.title}` : ""}
+                {activeEpisode && !trailerMode
+                  ? ` — ${activeEpisode.title}`
+                  : ""}
               </h1>
               <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs text-zinc-400">
                 <Link
@@ -361,7 +379,7 @@ export default function WatchProjectPage() {
               </div>
             </div>
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2.5">
               <button
                 type="button"
                 onClick={() => void handleToggleLike()}
@@ -383,43 +401,46 @@ export default function WatchProjectPage() {
                 }}
                 className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 hover:bg-white/10 px-4 py-2 text-xs font-bold text-zinc-200 cursor-pointer"
               >
-                <ViralPromoModal
-                  projectId={project.id}
-                  title={project.title}
-                  creatorName={project.profiles?.full_name || "TakeOne Creator"}
-                  posterUrl={project.poster_url}
-                />
-                {project.trailer_url && (
-                  <button
-                    type="button"
-                    onClick={() => setTrailerMode((m) => !m)}
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-extrabold transition cursor-pointer ${
-                      trailerMode
-                        ? "border-amber-400 bg-amber-500 text-zinc-950"
-                        : "border-white/15 bg-white/5 text-zinc-200 hover:bg-white/10"
-                    }`}
-                  >
-                    <Play className="h-3.5 w-3.5 fill-current" />
-                    <span>
-                      {trailerMode
-                        ? lang === "he"
-                          ? "חזור ליצירה המלאה"
-                          : "Back to Full Feature"
-                        : lang === "he"
-                          ? "צפה בטריילר"
-                          : "Watch Trailer"}
-                    </span>
-                  </button>
-                )}
-
                 <Share2 className="h-4 w-4 text-amber-400" />
                 <span>{lang === "he" ? "שתף" : "Share"}</span>
               </button>
+
+              <ViralPromoModal
+                projectId={project.id}
+                title={project.title}
+                creatorName={project.profiles?.full_name || "TakeOne Creator"}
+                posterUrl={project.poster_url}
+              />
+
+              {project.trailer_url && (
+                <button
+                  type="button"
+                  onClick={() => setTrailerMode((m) => !m)}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-extrabold transition cursor-pointer ${
+                    trailerMode
+                      ? "border-amber-400 bg-amber-500 text-zinc-950"
+                      : "border-white/15 bg-white/5 text-zinc-200 hover:bg-white/10"
+                  }`}
+                >
+                  <Play className="h-3.5 w-3.5 fill-current" />
+                  <span>
+                    {trailerMode
+                      ? lang === "he"
+                        ? "חזור ליצירה המלאה"
+                        : "Back to Full Feature"
+                      : lang === "he"
+                        ? "צפה בטריילר"
+                        : "Watch Trailer"}
+                  </span>
+                </button>
+              )}
             </div>
           </div>
 
           <p className="text-sm leading-relaxed text-zinc-300">
-            {activeEpisode?.description || project.synopsis}
+            {activeEpisode?.description && !trailerMode
+              ? activeEpisode.description
+              : project.synopsis}
           </p>
 
           <ProjectReviewsSection
@@ -428,8 +449,9 @@ export default function WatchProjectPage() {
             projectTitle={project.title}
             userId={userId}
           />
+
+          <AdBannerSlot placement="home_banner" />
         </div>
-        <AdBannerSlot placement="home_banner" />
 
         <aside className="lg:col-span-4 rounded-2xl border border-white/10 bg-zinc-900/80 p-5 space-y-4 h-fit">
           <div className="flex items-center gap-2 text-amber-400">
