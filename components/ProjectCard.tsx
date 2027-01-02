@@ -14,10 +14,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
   const minutes = Math.max(1, Math.round((project.duration_seconds || 0) / 60));
 
   return (
-    <Link
-      href={`/watch/${project.id}`}
-      className="group relative flex-shrink-0 w-44 sm:w-52 rounded-[6px] overflow-hidden bg-zinc-900 border border-white/10 hover:border-amber-400/50 transition-all duration-300 shadow-lg"
-    >
+    <Link href={`/watch/${project.id}`} className="group block space-y-2.5">
       {/* פוסטר ביחס קולנועי 2:3 */}
       <div className="relative aspect-[2/3] w-full overflow-hidden bg-zinc-950">
         {/* eslint-disable-next-line @next/next/no-img-element */}
